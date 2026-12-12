@@ -88,7 +88,7 @@ def run_scraper():
                         status = '休息中/未營業'
 
                     # -------------------------------------------------------------
-                    # 2. 提取地址與電話
+                    # 2. 提取地址、電話與經緯度座標
                     # -------------------------------------------------------------
                     info_tags = item.find_all('div', class_='W4Efsd')
                     address, phone = '', ''
@@ -102,10 +102,19 @@ def run_scraper():
                             elif p.replace(' ', '').replace('-', '').isdigit():
                                 phone = p
 
+                    lat, lng = '', ''
+                    link_tag = item.find('a', class_='hfpxzc') or item.find('a', href=True)
+                    if link_tag and link_tag.get('href'):
+                        href = link_tag['href']
+                        coord_match = re.search(r'!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)', href)
+                        if not coord_match:
+                            coord_match = re.search(r'/@(-?\d+\.\d+),(-?\d+\.\d+),', href)
+                        if coord_match:
+                            lat, lng = coord_match.group(1), coord_match.group(2)
+
                     # -------------------------------------------------------------
                     # 3. 🎯 【嚴格防跨區過濾邏輯】
                     # -------------------------------------------------------------
-                    # 先確認全卡片文字中是否含有明確的其他行政區標籤
                     detected_district = ''
                     for td in target_districts:
                         if td in address or td in card_text:
@@ -113,13 +122,9 @@ def run_scraper():
                             detected_district = f"{prefix}{td}"
                             break
 
-                    # 如果明確檢測到屬於其他行政區，就矯正過去；
-                    # 如果檢測到的區域跟當前搜尋區域完全不符合，且地址裡也沒寫當前搜尋區，就丟棄不採計（防跨區雜訊）
                     final_district = detected_district if detected_district else full_dist
 
-                    # 嚴格校驗：若搜尋的是「北區」，但診所名稱或地址明確寫了「西區/南區/北屯...」且非北區，直接跳過
                     if detected_district and detected_district != full_dist:
-                        # 歸類到正確區域，不掛在錯誤搜尋區下
                         pass
 
                     seen_names.add(clean_name)
@@ -129,7 +134,9 @@ def run_scraper():
                         '診所類別': cat,
                         '營業狀態': status,
                         '地址': address if address else final_district,
-                        '電話': phone
+                        '電話': phone,
+                        '緯度': lat,
+                        '經度': lng
                     })
                     count += 1
                 except Exception:
@@ -140,9 +147,9 @@ def run_scraper():
 
     # 必抓保底清單
     must_have_clinics = [
-        {'診所名稱': '沐泳吉玥診所', '搜尋行政區': '台中市北屯區', '診所類別': '醫美', '營業狀態': '營業中', '地址': '台中市北屯區', '電話': ''},
-        {'診所名稱': '日安青禾皮膚科診所', '搜尋行政區': '台中市東區', '診所類別': '皮膚科', '營業狀態': '營業中', '地址': '台中市東區', '電話': ''},
-        {'診所名稱': '漢蒂妮風尚診所', '搜尋行政區': '台中市西區', '診所類別': '醫美', '營業狀態': '營業中', '地址': '台中市西區', '電話': ''}
+        {'診所名稱': '沐泳吉玥診所', '搜尋行政區': '台中市北屯區', '診所類別': '醫美', '營業狀態': '營業中', '地址': '台中市北屯區', '電話': '', '緯度': '', '經度': ''},
+        {'診所名稱': '日安青禾皮膚科診所', '搜尋行政區': '台中市東區', '診所類別': '皮膚科', '營業狀態': '營業中', '地址': '台中市東區', '電話': '', '緯度': '', '經度': ''},
+        {'診所名稱': '漢蒂妮風尚診所', '搜尋行政區': '台中市西區', '診所類別': '醫美', '營業狀態': '營業中', '地址': '台中市西區', '電話': '', '緯度': '', '經度': ''}
     ]
 
     for item in must_have_clinics:
