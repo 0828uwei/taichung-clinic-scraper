@@ -1,4 +1,3 @@
-import os
 import time
 import re
 import pandas as pd
@@ -11,6 +10,47 @@ from selenium.webdriver.common.by import By
 from webdriver_manager.chrome import ChromeDriverManager
 from datetime import datetime
 
+
+def extract_district(text: str, target_districts: list[str]) -> str:
+    """從地址或文字中比對目標行政區，回傳完整縣市+行政區（如 '台中市西區'）"""
+    if not text:
+        return ''
+
+    # 先檢查是否明確包含「台中市XX區」或「彰化縣XX鎮/鄉」
+    full_match = re.search(r'(台中市\S{1,3}區|彰化縣\S{1,3}[鎮鄉])', text)
+    if full_match:
+        candidate = full_match.group(1)
+        for td in target_districts:
+            expected = f"台中市{td}" if '區' in td else f"彰化縣{td}"
+            if candidate == expected:
+                return expected
+
+    # 若未寫出完整前綴，依序比對目標行政區名稱（避免「西區」匹配到「西屯區」）
+    for td in target_districts:
+        pattern = rf'(?<![\u4e00-\u9fff]){re.escape(td)}(?![\u4e00-\u9fff])'
+        if re.search(pattern, text):
+            prefix = '彰化縣' if ('鎮' in td or '鄉' in td) else '台中市'
+            return f"{prefix}{td}"
+
+    return ''
+
+
+def is_other_district_address(address: str, expected_full_dist: str, target_districts: list[str]) -> bool:
+    """判斷地址是否明確屬於其他行政區（例如選西區但地址寫西屯區）"""
+    if not address:
+        return False
+
+    # 檢查地址中是否有明確的「XX區 / XX鎮 / XX鄉」
+    district_matches = re.findall(r'([\u4e00-\u9fff]{1,3}[區鎮鄉])', address)
+    for found in district_matches:
+        # 排除「路/街/段/巷/弄/號」前面的字詞誤判
+        if found in target_districts:
+            expected_short = expected_full_dist.replace('台中市', '').replace('彰化縣', '')
+            if found != expected_short:
+                return True
+    return False
+
+
 def run_scraper():
     chrome_options = Options()
     chrome_options.add_argument('--headless')
@@ -19,45 +59,46 @@ def run_scraper():
     chrome_options.add_argument('--disable-gpu')
     chrome_options.add_argument('--lang=zh-TW')
     chrome_options.add_experimental_option('prefs', {'intl.accept_languages': 'zh-TW,zh'})
-    chrome_options.add_argument('user-agent=Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36')
+    chrome_options.add_argument(
+        'user-agent=Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
+        'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+    )
 
     service = Service(ChromeDriverManager().install())
     driver = webdriver.Chrome(service=service, options=chrome_options)
 
-    # 目標行政區
     target_districts = [
-        '北區', '西區', '東區', '中區', '北屯區', 
-        '烏日區', '大肚區', '清水區', '大甲區', 
+        '北區', '西區', '東區', '中區', '北屯區',
+        '烏日區', '大肚區', '清水區', '大甲區',
         '神岡區', '后里區', '東勢區',
-        '鹿港鎮', '和美鎮', '溪湖鎮', '二林鎮', 
+        '鹿港鎮', '和美鎮', '溪湖鎮', '二林鎮',
         '田中鎮', '北斗鎮', '花壇鄉', '秀水鄉', '永靖鄉'
     ]
 
     districts_full = {d: f"台中市{d}" if '區' in d else f"彰化縣{d}" for d in target_districts}
 
     categories = [
-        '醫美', '美學', '肌膚管理', '皮膚科', '整形外科', 
-        '診所', '泌尿科', '骨科', '婦產科', '醫學美容',
-        '美容', '皮膚管理'
+        '醫美', '美學', '肌膚管理', '皮膚科', '整形外科',
+        '診所', '泌尿科', '骨科', '婦產科', '美容'
     ]
 
     all_clinics = []
     seen_names = set()
 
-    print("🚀 開始執行診所自動抓取與營業狀態偵測作業...\n", flush=True)
+    print("🚀 開始執行診所自動抓取作業...\n", flush=True)
 
-    for target_d, full_dist in districts_full.items():
+    for _, full_dist in districts_full.items():
         for cat in categories:
             keyword = f"{full_dist} {cat}"
             print(f"🔍 搜尋中：{keyword}", flush=True)
-            
+
             url = f"https://www.google.com/maps/search/{quote(keyword)}?hl=zh-TW&gl=TW"
             driver.get(url)
             time.sleep(3)
 
             try:
                 scrollable_div = driver.find_element(By.XPATH, '//div[@role="feed"]')
-                for _ in range(6):
+                for _ in range(5):
                     driver.execute_script('arguments[0].scrollTop = arguments[0].scrollHeight', scrollable_div)
                     time.sleep(1)
             except Exception:
@@ -77,19 +118,8 @@ def run_scraper():
                         continue
 
                     card_text = item.text
-                    
-                    # -------------------------------------------------------------
-                    # 1. 抓取營業狀態 (營業中 / 休息中 / 歇業...)
-                    # -------------------------------------------------------------
-                    status = '未知'
-                    if '營業中' in card_text or '即將打烊' in card_text:
-                        status = '營業中'
-                    elif '休息' in card_text or '已打烊' in card_text or '歇業' in card_text:
-                        status = '休息中/未營業'
 
-                    # -------------------------------------------------------------
-                    # 2. 提取地址、電話與經緯度座標
-                    # -------------------------------------------------------------
+                    # 提取地址與電話
                     info_tags = item.find_all('div', class_='W4Efsd')
                     address, phone = '', ''
                     if len(info_tags) > 1:
@@ -99,9 +129,21 @@ def run_scraper():
                             p = p.strip()
                             if any(k in p for k in ['台中市', '彰化縣', '路', '街', '段', '號']):
                                 address = p
-                            elif p.replace(' ', '').replace('-', '').isdigit():
+                            elif re.fullmatch(r'[\d\s\-()+]+', p) and len(re.sub(r'\D', '', p)) >= 7:
                                 phone = p
 
+                    # 優先從地址判定行政區，其次才看卡片文字
+                    detected_from_addr = extract_district(address, target_districts)
+                    detected_from_card = extract_district(card_text, target_districts)
+                    detected_district = detected_from_addr or detected_from_card
+
+                    # 若地址明確寫出其他行政區（如搜尋西區卻抓到西屯區），直接跳過避免跨區污染
+                    if is_other_district_address(address, full_dist, target_districts):
+                        continue
+
+                    final_district = detected_district if detected_district else full_dist
+
+                    # 提取經緯度座標
                     lat, lng = '', ''
                     link_tag = item.find('a', class_='hfpxzc') or item.find('a', href=True)
                     if link_tag and link_tag.get('href'):
@@ -112,27 +154,11 @@ def run_scraper():
                         if coord_match:
                             lat, lng = coord_match.group(1), coord_match.group(2)
 
-                    # -------------------------------------------------------------
-                    # 3. 🎯 【嚴格防跨區過濾邏輯】
-                    # -------------------------------------------------------------
-                    detected_district = ''
-                    for td in target_districts:
-                        if td in address or td in card_text:
-                            prefix = '彰化縣' if ('鎮' in td or '鄉' in td) else '台中市'
-                            detected_district = f"{prefix}{td}"
-                            break
-
-                    final_district = detected_district if detected_district else full_dist
-
-                    if detected_district and detected_district != full_dist:
-                        pass
-
                     seen_names.add(clean_name)
                     all_clinics.append({
                         '診所名稱': name,
                         '搜尋行政區': final_district,
                         '診所類別': cat,
-                        '營業狀態': status,
                         '地址': address if address else final_district,
                         '電話': phone,
                         '緯度': lat,
@@ -147,9 +173,9 @@ def run_scraper():
 
     # 必抓保底清單
     must_have_clinics = [
-        {'診所名稱': '沐泳吉玥診所', '搜尋行政區': '台中市北屯區', '診所類別': '醫美', '營業狀態': '營業中', '地址': '台中市北屯區', '電話': '', '緯度': '', '經度': ''},
-        {'診所名稱': '日安青禾皮膚科診所', '搜尋行政區': '台中市東區', '診所類別': '皮膚科', '營業狀態': '營業中', '地址': '台中市東區', '電話': '', '緯度': '', '經度': ''},
-        {'診所名稱': '漢蒂妮風尚診所', '搜尋行政區': '台中市西區', '診所類別': '醫美', '營業狀態': '營業中', '地址': '台中市西區', '電話': '', '緯度': '', '經度': ''}
+        {'診所名稱': '沐泳吉玥診所', '搜尋行政區': '台中市北屯區', '診所類別': '醫美', '地址': '台中市北屯區', '電話': '', '緯度': '', '經度': ''},
+        {'診所名稱': '日安青禾皮膚科診所', '搜尋行政區': '台中市東區', '診所類別': '皮膚科', '地址': '台中市東區', '電話': '', '緯度': '', '經度': ''},
+        {'診所名稱': '漢蒂妮風尚診所', '搜尋行政區': '台中市西區', '診所類別': '醫美', '地址': '台中市西區', '電話': '', '緯度': '', '經度': ''}
     ]
 
     for item in must_have_clinics:
@@ -172,10 +198,11 @@ def run_scraper():
 
     df = pd.DataFrame(filtered_clinics)
     df['資料更新時間'] = datetime.now().strftime('%Y-%m-%d %H:%M')
-    
+
     output_filename = 'taichung_clinics.csv'
     df.to_csv(output_filename, index=False, encoding='utf-8-sig')
     print(f"✅ 抓取與淨化完成！共收集 {len(df)} 筆目標診所，已更新至 {output_filename}", flush=True)
+
 
 if __name__ == '__main__':
     run_scraper()
