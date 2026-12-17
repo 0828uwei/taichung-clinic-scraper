@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>醫美與醫療診所清單搜尋系統</title>
+    <title>台中/彰化醫美與醫療診所清單搜尋系統</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f4f7f6; color: #333; padding: 20px; }
@@ -213,6 +213,13 @@
             const cat = (rawCat || '').trim();
             if (SPECIALTY_SET.has(cat)) return cat;
             return '醫美診所';
+        }
+
+        function truncateText(text, maxLength = 20) {
+            const str = String(text || '').trim();
+            const chars = Array.from(str);
+            if (chars.length <= maxLength) return str;
+            return chars.slice(0, maxLength).join('') + '...';
         }
 
         document.addEventListener("DOMContentLoaded", function() {
@@ -435,6 +442,7 @@
             data.forEach(item => {
                 const tr = document.createElement('tr');
                 const name = item['診所名稱'] || '未提供';
+                const shortName = truncateText(name, 20);
                 const district = item['搜尋行政區'] || '未提供';
                 const category = normalizeCategory(item['診所類別']) || '未提供';
                 const address = item['地址'] || '未提供';
@@ -448,7 +456,7 @@
                 const distBadgeHtml = distText ? `<span class="badge badge-distance">📏 ${distText}</span>` : '';
 
                 tr.innerHTML = `
-                    <td data-label="診所名稱"><strong><a href="${mapUrl}" target="_blank" class="map-link">📍 ${escapeHtml(name)}</a></strong></td>
+                    <td data-label="診所名稱"><strong><a href="${mapUrl}" target="_blank" class="map-link" title="${escapeHtml(name)}">📍 ${escapeHtml(shortName)}</a></strong></td>
                     <td class="td-badges">
                         <div class="mobile-badge-group">
                             <span class="badge badge-district">${escapeHtml(district)}</span>
