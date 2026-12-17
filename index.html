@@ -12,9 +12,9 @@
         h1 { font-size: 24px; color: #1a365d; margin-bottom: 8px; }
         .subtitle { font-size: 14px; color: #718096; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
         .update-time { background-color: #eef2f7; padding: 4px 10px; border-radius: 6px; font-weight: 500; color: #2b6cb0; }
-        
+
         /* 篩選區塊格狀排版 */
-        .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 15px; background-color: #f8fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0; }
+        .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px; background-color: #f8fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0; }
         .form-group { display: flex; flex-direction: column; }
         label { font-size: 13px; font-weight: 600; color: #4a5568; margin-bottom: 6px; }
         select, input { padding: 10px 12px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 14px; outline: none; background-color: #fff; width: 100%; }
@@ -31,9 +31,9 @@
         .radius-group select { width: auto; min-width: 150px; padding: 8px 10px; }
         .location-status { font-size: 13px; color: #2b6cb0; font-weight: 500; margin-left: auto; }
         .location-status.error { color: #c53030; }
-        
+
         .stats-bar { margin-bottom: 15px; font-size: 14px; color: #4a5568; font-weight: 600; }
-        
+
         /* 桌面版表格樣式 */
         .table-container { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px; }
         table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
@@ -41,15 +41,12 @@
         td { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; color: #2d3748; }
         tr:nth-child(even) { background-color: #f8fafc; }
         td.td-badges { display: none; }
-        
+
         /* Badge 標籤樣式 */
         .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
         .badge-district { background-color: #ebf8ff; color: #2b6cb0; }
         .badge-category { background-color: #feebc8; color: #c05621; }
         .badge-distance { background-color: #e9d8fd; color: #553c9a; margin-left: 6px; }
-        .status-open { background-color: #c6f6d5; color: #22543d; }
-        .status-closed { background-color: #edf2f7; color: #718096; }
-        .status-unknown { background-color: #e2e8f0; color: #4a5568; }
 
         .map-link { color: #3182ce; text-decoration: none; font-weight: 600; }
         .map-link:hover { text-decoration: underline; }
@@ -66,12 +63,11 @@
             .controls { grid-template-columns: 1fr; padding: 12px; gap: 12px; }
             .location-bar { padding: 12px; gap: 10px; }
             .location-status { margin-left: 0; width: 100%; }
-            
-            /* 將表格轉為獨立卡片清單 */
+
             .table-container { border: none; }
             table, thead, tbody, th, td, tr { display: block; }
             thead { display: none; }
-            
+
             tr {
                 background: #ffffff !important;
                 border: 1px solid #e2e8f0;
@@ -89,7 +85,6 @@
                 font-size: 14px;
             }
 
-            /* 第一行：診所名稱（放大突出顯示） */
             td:nth-child(1) {
                 font-size: 17px;
                 padding-bottom: 8px;
@@ -99,7 +94,6 @@
                 gap: 4px;
             }
 
-            /* 標籤組合橫向排列 */
             .mobile-badge-group {
                 display: flex;
                 flex-wrap: wrap;
@@ -107,7 +101,6 @@
                 margin-bottom: 6px;
             }
 
-            /* 標題與內容整合標籤 */
             td::before {
                 content: attr(data-label);
                 font-weight: 600;
@@ -117,11 +110,10 @@
                 font-size: 13px;
             }
 
-            /* 隱藏桌面版的單一標籤列，改由組合標籤展示 */
-            td.td-district, td.td-category, td.td-status {
+            td.td-district, td.td-category {
                 display: none;
             }
-            
+
             td.td-badges {
                 display: flex;
                 padding-bottom: 6px;
@@ -141,7 +133,7 @@
         <header>
             <h1>台中/彰化醫美與醫療診所清單</h1>
             <div class="subtitle">
-                <span>提供快速篩選、營業狀態確認與關鍵字搜尋</span>
+                <span>提供行政區精準比對、類別篩選與關鍵字搜尋</span>
                 <span class="update-time" id="update-time-display">資料載入中...</span>
             </div>
         </header>
@@ -154,14 +146,6 @@
             <div class="form-group">
                 <label for="category-select">選擇診所類別</label>
                 <select id="category-select"><option value="">全部類別</option></select>
-            </div>
-            <div class="form-group">
-                <label for="status-select">營業狀態</label>
-                <select id="status-select">
-                    <option value="">全部狀態</option>
-                    <option value="營業中">營業中</option>
-                    <option value="休息中/未營業">休息中/未營業</option>
-                </select>
             </div>
             <div class="form-group">
                 <label for="search-input">關鍵字搜尋</label>
@@ -192,16 +176,15 @@
             <table>
                 <thead>
                     <tr>
-                        <th style="width: 22%;">診所名稱</th>
-                        <th style="width: 13%;">行政區</th>
-                        <th style="width: 12%;">搜尋類別</th>
-                        <th style="width: 13%;">即時狀態</th>
-                        <th style="width: 25%;">地址</th>
-                        <th style="width: 15%;">電話</th>
+                        <th style="width: 25%;">診所名稱</th>
+                        <th style="width: 15%;">行政區</th>
+                        <th style="width: 15%;">搜尋類別</th>
+                        <th style="width: 28%;">地址</th>
+                        <th style="width: 17%;">電話</th>
                     </tr>
                 </thead>
                 <tbody id="clinic-table-body">
-                    <tr><td colspan="6" class="empty-state">資料載入中...</td></tr>
+                    <tr><td colspan="5" class="empty-state">資料載入中...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -210,13 +193,19 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
     <script>
         let allData = [];
-        let userLocation = null; // { lat, lng }
+        let userLocation = null;
+
+        const KNOWN_DISTRICTS = [
+            '北區', '西區', '東區', '中區', '北屯區', '西屯區', '南屯區', '南區',
+            '烏日區', '大肚區', '清水區', '大甲區', '神岡區', '后里區', '東勢區',
+            '鹿港鎮', '和美鎮', '溪湖鎮', '二林鎮', '田中鎮', '北斗鎮',
+            '花壇鄉', '秀水鄉', '永靖鄉'
+        ];
 
         document.addEventListener("DOMContentLoaded", function() {
             fetchCSV();
             document.getElementById('district-select').addEventListener('change', filterData);
             document.getElementById('category-select').addEventListener('change', filterData);
-            document.getElementById('status-select').addEventListener('change', filterData);
             document.getElementById('search-input').addEventListener('input', filterData);
             document.getElementById('radius-select').addEventListener('change', filterData);
             document.getElementById('locate-btn').addEventListener('click', requestUserLocation);
@@ -229,12 +218,23 @@
                 header: true,
                 skipEmptyLines: true,
                 complete: function(results) {
+                    if (results.errors && results.errors.length > 0 && (!results.data || results.data.length === 0)) {
+                        document.getElementById('clinic-table-body').innerHTML =
+                            '<tr><td colspan="5" class="empty-state">無法讀取 taichung_clinics.csv，請確認檔案是否存在或透過本地伺服器開啟</td></tr>';
+                        document.getElementById('update-time-display').textContent = '載入失敗';
+                        return;
+                    }
                     allData = results.data;
                     initFilters();
                     filterData();
                     if (allData.length > 0 && allData[0]['資料更新時間']) {
                         document.getElementById('update-time-display').textContent = `最後抓取時間：${allData[0]['資料更新時間']}`;
                     }
+                },
+                error: function() {
+                    document.getElementById('clinic-table-body').innerHTML =
+                        '<tr><td colspan="5" class="empty-state">讀取資料發生錯誤，請確認 taichung_clinics.csv 路徑與伺服器狀態</td></tr>';
+                    document.getElementById('update-time-display').textContent = '載入失敗';
                 }
             });
         }
@@ -249,15 +249,47 @@
 
             const dSelect = document.getElementById('district-select');
             Array.from(districtSet).sort().forEach(d => {
-                const opt = document.createElement('option'); opt.value = d; opt.textContent = d;
+                const opt = document.createElement('option');
+                opt.value = d;
+                opt.textContent = d;
                 dSelect.appendChild(opt);
             });
 
             const cSelect = document.getElementById('category-select');
             Array.from(categorySet).sort().forEach(c => {
-                const opt = document.createElement('option'); opt.value = c; opt.textContent = c;
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = c;
                 cSelect.appendChild(opt);
             });
+        }
+
+        /**
+         * 重新核對單筆診所是否真正屬於所選行政區（例如選「台中市西區」時，地址若含「西屯區」則排除）
+         */
+        function matchesSelectedDistrict(item, selectedDistrict) {
+            if (!selectedDistrict) return true;
+
+            const itemDistrict = (item['搜尋行政區'] || '').trim();
+            const address = (item['地址'] || '').trim();
+            const targetShort = selectedDistrict.replace(/^台中市|^彰化縣/, '');
+
+            // 1. 檢查地址中是否出現其他明確的行政區（排除地址本身只是寫「台中市西區」這種尚未填寫完整門牌的保底資料）
+            const hasFullStreetAddress = /[路街段巷弄號]/.test(address);
+            if (hasFullStreetAddress && address) {
+                for (const distName of KNOWN_DISTRICTS) {
+                    if (distName !== targetShort && address.includes(distName)) {
+                        return false;
+                    }
+                }
+                // 若地址有完整街道門牌，優先要求地址包含目標行政區
+                if (address.includes(targetShort)) {
+                    return true;
+                }
+            }
+
+            // 2. 若地址沒有完整街道門牌，退回比對「搜尋行政區」欄位
+            return itemDistrict === selectedDistrict || itemDistrict === targetShort;
         }
 
         function requestUserLocation() {
@@ -270,9 +302,9 @@
                 return;
             }
 
-            const hasCoords = allData.some(item => parseFloat(item['緯度']) && parseFloat(item['經度']));
+            const hasCoords = allData.some(item => !isNaN(parseFloat(item['緯度'])) && !isNaN(parseFloat(item['經度'])));
             if (allData.length > 0 && !hasCoords) {
-                statusEl.textContent = '目前的 CSV 尚未包含經緯度欄位，請先重新執行新版爬蟲產生資料';
+                statusEl.textContent = '目前的 CSV 尚未包含經緯度欄位，請先重新執行爬蟲產生資料';
                 statusEl.classList.add('error');
                 return;
             }
@@ -322,7 +354,6 @@
             filterData();
         }
 
-        // Haversine 公式計算兩點間直線距離（公里）
         function getDistanceKm(lat1, lng1, lat2, lng2) {
             const R = 6371;
             const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -342,20 +373,18 @@
         function filterData() {
             const selectedDistrict = document.getElementById('district-select').value;
             const selectedCategory = document.getElementById('category-select').value;
-            const selectedStatus = document.getElementById('status-select').value;
             const searchText = document.getElementById('search-input').value.toLowerCase().trim();
             const radiusVal = document.getElementById('radius-select').value;
 
             let filtered = allData.filter(item => {
-                const matchesDistrict = !selectedDistrict || item['搜尋行政區'] === selectedDistrict;
-                const matchesCategory = !selectedCategory || item['診所類別'] === selectedCategory;
-                const matchesStatus = !selectedStatus || item['營業狀態'] === selectedStatus;
-                
+                const matchesDistrict = matchesSelectedDistrict(item, selectedDistrict);
+                const matchesCategory = !selectedCategory || (item['診所類別'] || '').trim() === selectedCategory;
+
                 const nameMatch = (item['診所名稱'] || '').toLowerCase().includes(searchText);
                 const addressMatch = (item['地址'] || '').toLowerCase().includes(searchText);
                 const phoneMatch = (item['電話'] || '').toLowerCase().includes(searchText);
 
-                return matchesDistrict && matchesCategory && matchesStatus && (!searchText || nameMatch || addressMatch || phoneMatch);
+                return matchesDistrict && matchesCategory && (!searchText || nameMatch || addressMatch || phoneMatch);
             });
 
             if (userLocation) {
@@ -390,7 +419,7 @@
             tbody.innerHTML = '';
 
             if (data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" class="empty-state">未找到符合條件的診所資料</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-state">未找到符合條件的診所資料</td></tr>';
                 return;
             }
 
@@ -399,34 +428,27 @@
                 const name = item['診所名稱'] || '未提供';
                 const district = item['搜尋行政區'] || '未提供';
                 const category = item['診所類別'] || '未提供';
-                const status = item['營業狀態'] || '未知';
                 const address = item['地址'] || '未提供';
                 const rawPhone = (item['電話'] || '').trim();
                 const distText = (userLocation && item._distanceKm !== null && item._distanceKm !== undefined)
                     ? formatDistance(item._distanceKm)
                     : '';
 
-                let statusBadgeClass = 'status-unknown';
-                if (status === '營業中') statusBadgeClass = 'status-open';
-                else if (status.includes('休息') || status.includes('未營業')) statusBadgeClass = 'status-closed';
-
                 const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name + ' ' + address)}`;
                 const phoneTel = rawPhone ? `tel:${rawPhone.replace(/[^0-9]/g, '')}` : '#';
                 const distBadgeHtml = distText ? `<span class="badge badge-distance">📏 ${distText}</span>` : '';
 
                 tr.innerHTML = `
-                    <td data-label="診所名稱"><strong><a href="${mapUrl}" target="_blank" class="map-link">📍 ${escapeHtml(name)}</a></strong>${distBadgeHtml}</td>
+                    <td data-label="診所名稱"><strong><a href="${mapUrl}" target="_blank" class="map-link">📍 ${escapeHtml(name)}</a></strong></td>
                     <td class="td-badges">
                         <div class="mobile-badge-group">
                             <span class="badge badge-district">${escapeHtml(district)}</span>
                             <span class="badge badge-category">${escapeHtml(category)}</span>
-                            <span class="badge ${statusBadgeClass}">${escapeHtml(status)}</span>
                             ${distBadgeHtml}
                         </div>
                     </td>
-                    <td class="td-district" data-label="行政區"><span class="badge badge-district">${escapeHtml(district)}</span></td>
+                    <td class="td-district" data-label="行政區"><span class="badge badge-district">${escapeHtml(district)}</span>${distBadgeHtml}</td>
                     <td class="td-category" data-label="診所類別"><span class="badge badge-category">${escapeHtml(category)}</span></td>
-                    <td class="td-status" data-label="即時狀態"><span class="badge ${statusBadgeClass}">${escapeHtml(status)}</span></td>
                     <td class="td-address" data-label="地址：">${escapeHtml(address)}</td>
                     <td class="td-phone" data-label="電話：">${rawPhone ? `<a href="${phoneTel}" class="phone-link">📞 ${escapeHtml(rawPhone)}</a>` : '未提供'}</td>
                 `;
@@ -439,7 +461,12 @@
         }
 
         function escapeHtml(text) {
-            return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
         }
     </script>
 </body>
