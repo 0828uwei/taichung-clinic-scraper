@@ -11,6 +11,15 @@ from webdriver_manager.chrome import ChromeDriverManager
 from datetime import datetime
 
 
+def normalize_category(raw_cat: str) -> str:
+    """將醫美相關類別統一歸納為「醫美診所」，其餘維持指定類別"""
+    cat = (raw_cat or '').strip()
+    aesthetic_categories = {'醫美', '美學', '肌膚管理', '美容', '醫美診所'}
+    if cat in aesthetic_categories:
+        return '醫美診所'
+    return cat
+
+
 def extract_district(text: str, target_districts: list[str]) -> str:
     """從地址或文字中比對目標行政區，回傳完整縣市+行政區（如 '台中市西區'）"""
     if not text:
@@ -40,10 +49,8 @@ def is_other_district_address(address: str, expected_full_dist: str, target_dist
     if not address:
         return False
 
-    # 檢查地址中是否有明確的「XX區 / XX鎮 / XX鄉」
     district_matches = re.findall(r'([\u4e00-\u9fff]{1,3}[區鎮鄉])', address)
     for found in district_matches:
-        # 排除「路/街/段/巷/弄/號」前面的字詞誤判
         if found in target_districts:
             expected_short = expected_full_dist.replace('台中市', '').replace('彰化縣', '')
             if found != expected_short:
@@ -77,9 +84,10 @@ def run_scraper():
 
     districts_full = {d: f"台中市{d}" if '區' in d else f"彰化縣{d}" for d in target_districts}
 
-    categories = [
-        '醫美', '美學', '肌膚管理', '皮膚科', '整形外科',
-        '診所', '泌尿科', '骨科', '婦產科', '美容'
+    # 搜尋關鍵字包含醫美、美學、肌膚管理、美容，後續統一歸類為「醫美診所」
+    search_categories = [
+        '醫美', '美學', '肌膚管理', '美容',
+        '皮膚科', '整形外科', '診所', '泌尿科', '骨科', '婦產科'
     ]
 
     all_clinics = []
@@ -88,9 +96,10 @@ def run_scraper():
     print("🚀 開始執行診所自動抓取作業...\n", flush=True)
 
     for _, full_dist in districts_full.items():
-        for cat in categories:
-            keyword = f"{full_dist} {cat}"
-            print(f"🔍 搜尋中：{keyword}", flush=True)
+        for raw_cat in search_categories:
+            keyword = f"{full_dist} {raw_cat}"
+            normalized_cat = normalize_category(raw_cat)
+            print(f"🔍 搜尋中：{keyword}（歸類：{normalized_cat}）", flush=True)
 
             url = f"https://www.google.com/maps/search/{quote(keyword)}?hl=zh-TW&gl=TW"
             driver.get(url)
@@ -137,7 +146,6 @@ def run_scraper():
                     detected_from_card = extract_district(card_text, target_districts)
                     detected_district = detected_from_addr or detected_from_card
 
-                    # 若地址明確寫出其他行政區（如搜尋西區卻抓到西屯區），直接跳過避免跨區污染
                     if is_other_district_address(address, full_dist, target_districts):
                         continue
 
@@ -158,7 +166,7 @@ def run_scraper():
                     all_clinics.append({
                         '診所名稱': name,
                         '搜尋行政區': final_district,
-                        '診所類別': cat,
+                        '診所類別': normalized_cat,
                         '地址': address if address else final_district,
                         '電話': phone,
                         '緯度': lat,
@@ -173,12 +181,13 @@ def run_scraper():
 
     # 必抓保底清單
     must_have_clinics = [
-        {'診所名稱': '沐泳吉玥診所', '搜尋行政區': '台中市北屯區', '診所類別': '醫美', '地址': '台中市北屯區', '電話': '', '緯度': '', '經度': ''},
+        {'診所名稱': '沐泳吉玥診所', '搜尋行政區': '台中市北屯區', '診所類別': '醫美診所', '地址': '台中市北屯區', '電話': '', '緯度': '', '經度': ''},
         {'診所名稱': '日安青禾皮膚科診所', '搜尋行政區': '台中市東區', '診所類別': '皮膚科', '地址': '台中市東區', '電話': '', '緯度': '', '經度': ''},
-        {'診所名稱': '漢蒂妮風尚診所', '搜尋行政區': '台中市西區', '診所類別': '醫美', '地址': '台中市西區', '電話': '', '緯度': '', '經度': ''}
+        {'診所名稱': '漢蒂妮風尚診所', '搜尋行政區': '台中市西區', '診所類別': '醫美診所', '地址': '台中市西區', '電話': '', '緯度': '', '經度': ''}
     ]
 
     for item in must_have_clinics:
+        item['診所類別'] = normalize_category(item['診所類別'])
         clean_name = re.sub(r'\s+', '', item['診所名稱'])
         if clean_name not in seen_names:
             seen_names.add(clean_name)
