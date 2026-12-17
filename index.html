@@ -13,13 +13,11 @@
         .subtitle { font-size: 14px; color: #718096; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
         .update-time { background-color: #eef2f7; padding: 4px 10px; border-radius: 6px; font-weight: 500; color: #2b6cb0; }
 
-        /* 篩選區塊格狀排版 */
         .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px; background-color: #f8fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0; }
         .form-group { display: flex; flex-direction: column; }
         label { font-size: 13px; font-weight: 600; color: #4a5568; margin-bottom: 6px; }
         select, input { padding: 10px 12px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 14px; outline: none; background-color: #fff; width: 100%; }
 
-        /* 即時定位功能列 */
         .location-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; padding: 14px 20px; background-color: #ebf8ff; border: 1px solid #bee3f8; border-radius: 8px; }
         .btn-locate { padding: 9px 16px; border: none; border-radius: 6px; background-color: #2b6cb0; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 0.2s; }
         .btn-locate:hover { background-color: #2c5282; }
@@ -34,7 +32,6 @@
 
         .stats-bar { margin-bottom: 15px; font-size: 14px; color: #4a5568; font-weight: 600; }
 
-        /* 桌面版表格樣式 */
         .table-container { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px; }
         table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
         th { background-color: #2b6cb0; color: #fff; padding: 12px 16px; font-weight: 600; white-space: nowrap; }
@@ -42,7 +39,6 @@
         tr:nth-child(even) { background-color: #f8fafc; }
         td.td-badges { display: none; }
 
-        /* Badge 標籤樣式 */
         .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
         .badge-district { background-color: #ebf8ff; color: #2b6cb0; }
         .badge-category { background-color: #feebc8; color: #c05621; }
@@ -54,7 +50,6 @@
         .phone-link:hover { color: #3182ce; text-decoration: underline; }
         .empty-state { text-align: center; padding: 40px; color: #a0aec0; }
 
-        /* 📱 手機端響應式卡片化設計 (RWD Adaptive) */
         @media (max-width: 768px) {
             body { padding: 10px; }
             .container { padding: 16px; border-radius: 8px; }
@@ -195,7 +190,17 @@
         let allData = [];
         let userLocation = null;
 
-        const AESTHETIC_CATEGORIES = new Set(['醫美', '美學', '肌膚管理', '美容', '醫美診所']);
+        const FIXED_CATEGORIES = [
+            '醫美診所',
+            '皮膚科',
+            '整形外科',
+            '診所',
+            '泌尿科',
+            '骨科',
+            '婦產科'
+        ];
+
+        const SPECIALTY_SET = new Set(['皮膚科', '整形外科', '診所', '泌尿科', '骨科', '婦產科']);
 
         const KNOWN_DISTRICTS = [
             '北區', '西區', '東區', '中區', '北屯區', '西屯區', '南屯區', '南區',
@@ -206,8 +211,8 @@
 
         function normalizeCategory(rawCat) {
             const cat = (rawCat || '').trim();
-            if (AESTHETIC_CATEGORIES.has(cat)) return '醫美診所';
-            return cat;
+            if (SPECIALTY_SET.has(cat)) return cat;
+            return '醫美診所';
         }
 
         document.addEventListener("DOMContentLoaded", function() {
@@ -252,10 +257,8 @@
 
         function initFilters() {
             const districtSet = new Set();
-            const categorySet = new Set();
             allData.forEach(item => {
                 if (item['搜尋行政區']) districtSet.add(item['搜尋行政區'].trim());
-                if (item['診所類別']) categorySet.add(normalizeCategory(item['診所類別']));
             });
 
             const dSelect = document.getElementById('district-select');
@@ -267,7 +270,7 @@
             });
 
             const cSelect = document.getElementById('category-select');
-            Array.from(categorySet).sort().forEach(c => {
+            FIXED_CATEGORIES.forEach(c => {
                 const opt = document.createElement('option');
                 opt.value = c;
                 opt.textContent = c;
