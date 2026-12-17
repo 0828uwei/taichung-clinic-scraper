@@ -195,12 +195,20 @@
         let allData = [];
         let userLocation = null;
 
+        const AESTHETIC_CATEGORIES = new Set(['醫美', '美學', '肌膚管理', '美容', '醫美診所']);
+
         const KNOWN_DISTRICTS = [
             '北區', '西區', '東區', '中區', '北屯區', '西屯區', '南屯區', '南區',
             '烏日區', '大肚區', '清水區', '大甲區', '神岡區', '后里區', '東勢區',
             '鹿港鎮', '和美鎮', '溪湖鎮', '二林鎮', '田中鎮', '北斗鎮',
             '花壇鄉', '秀水鄉', '永靖鄉'
         ];
+
+        function normalizeCategory(rawCat) {
+            const cat = (rawCat || '').trim();
+            if (AESTHETIC_CATEGORIES.has(cat)) return '醫美診所';
+            return cat;
+        }
 
         document.addEventListener("DOMContentLoaded", function() {
             fetchCSV();
@@ -224,7 +232,10 @@
                         document.getElementById('update-time-display').textContent = '載入失敗';
                         return;
                     }
-                    allData = results.data;
+                    allData = (results.data || []).map(item => ({
+                        ...item,
+                        '診所類別': normalizeCategory(item['診所類別'])
+                    }));
                     initFilters();
                     filterData();
                     if (allData.length > 0 && allData[0]['資料更新時間']) {
@@ -244,7 +255,7 @@
             const categorySet = new Set();
             allData.forEach(item => {
                 if (item['搜尋行政區']) districtSet.add(item['搜尋行政區'].trim());
-                if (item['診所類別']) categorySet.add(item['診所類別'].trim());
+                if (item['診所類別']) categorySet.add(normalizeCategory(item['診所類別']));
             });
 
             const dSelect = document.getElementById('district-select');
@@ -264,9 +275,6 @@
             });
         }
 
-        /**
-         * 重新核對單筆診所是否真正屬於所選行政區（例如選「台中市西區」時，地址若含「西屯區」則排除）
-         */
         function matchesSelectedDistrict(item, selectedDistrict) {
             if (!selectedDistrict) return true;
 
@@ -274,7 +282,6 @@
             const address = (item['地址'] || '').trim();
             const targetShort = selectedDistrict.replace(/^台中市|^彰化縣/, '');
 
-            // 1. 檢查地址中是否出現其他明確的行政區（排除地址本身只是寫「台中市西區」這種尚未填寫完整門牌的保底資料）
             const hasFullStreetAddress = /[路街段巷弄號]/.test(address);
             if (hasFullStreetAddress && address) {
                 for (const distName of KNOWN_DISTRICTS) {
@@ -282,13 +289,11 @@
                         return false;
                     }
                 }
-                // 若地址有完整街道門牌，優先要求地址包含目標行政區
                 if (address.includes(targetShort)) {
                     return true;
                 }
             }
 
-            // 2. 若地址沒有完整街道門牌，退回比對「搜尋行政區」欄位
             return itemDistrict === selectedDistrict || itemDistrict === targetShort;
         }
 
@@ -378,7 +383,8 @@
 
             let filtered = allData.filter(item => {
                 const matchesDistrict = matchesSelectedDistrict(item, selectedDistrict);
-                const matchesCategory = !selectedCategory || (item['診所類別'] || '').trim() === selectedCategory;
+                const itemCategory = normalizeCategory(item['診所類別']);
+                const matchesCategory = !selectedCategory || itemCategory === selectedCategory;
 
                 const nameMatch = (item['診所名稱'] || '').toLowerCase().includes(searchText);
                 const addressMatch = (item['地址'] || '').toLowerCase().includes(searchText);
@@ -427,7 +433,7 @@
                 const tr = document.createElement('tr');
                 const name = item['診所名稱'] || '未提供';
                 const district = item['搜尋行政區'] || '未提供';
-                const category = item['診所類別'] || '未提供';
+                const category = normalizeCategory(item['診所類別']) || '未提供';
                 const address = item['地址'] || '未提供';
                 const rawPhone = (item['電話'] || '').trim();
                 const distText = (userLocation && item._distanceKm !== null && item._distanceKm !== undefined)
