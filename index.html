@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>醫美搜尋系統</title>
+    <title>台中/彰化醫美與醫療診所清單搜尋系統</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f4f7f6; color: #333; padding: 20px; }
@@ -126,7 +126,7 @@
 <body>
     <div class="container">
         <header>
-            <h1>醫美與醫療診所清單</h1>
+            <h1>台中/彰化醫美與醫療診所清單</h1>
             <div class="subtitle">
                 <span>提供行政區精準比對、類別篩選與關鍵字搜尋</span>
                 <span class="update-time" id="update-time-display">資料載入中...</span>
@@ -202,11 +202,15 @@
 
         const SPECIALTY_SET = new Set(['皮膚科', '整形外科', '診所', '泌尿科', '骨科', '婦產科']);
 
-        const KNOWN_DISTRICTS = [
-            '北區', '西區', '東區', '中區', '北屯區', '西屯區', '南屯區', '南區',
-            '烏日區', '大肚區', '清水區', '大甲區', '神岡區', '后里區', '東勢區',
-            '鹿港鎮', '和美鎮', '溪湖鎮', '二林鎮', '田中鎮', '北斗鎮',
-            '花壇鄉', '秀水鄉', '永靖鄉'
+        const ALL_KNOWN_DISTRICTS = [
+            '中區', '東區', '南區', '西區', '北區', '北屯區', '西屯區', '南屯區',
+            '太平區', '大里區', '霧峰區', '烏日區', '豐原區', '后里區', '石岡區',
+            '東勢區', '和平區', '新社區', '潭子區', '大雅區', '神岡區', '大肚區',
+            '沙鹿區', '龍井區', '梧棲區', '清水區', '大甲區', '外埔區', '大安區',
+            '彰化市', '員林市', '和美鎮', '鹿港鎮', '溪湖鎮', '二林鎮', '田中鎮',
+            '北斗鎮', '花壇鄉', '芬園鄉', '大村鄉', '埔鹽鄉', '埔心鄉', '永靖鄉',
+            '社頭鄉', '二水鄉', '田尾鄉', '埤頭鄉', '芳苑鄉', '大城鄉', '竹塘鄉',
+            '溪州鄉', '秀水鄉'
         ];
 
         function normalizeCategory(rawCat) {
@@ -292,16 +296,18 @@
             const address = (item['地址'] || '').trim();
             const targetShort = selectedDistrict.replace(/^台中市|^彰化縣/, '');
 
-            const hasFullStreetAddress = /[路街段巷弄號]/.test(address);
-            if (hasFullStreetAddress && address) {
-                for (const distName of KNOWN_DISTRICTS) {
-                    if (distName !== targetShort && address.includes(distName)) {
-                        return false;
-                    }
+            // 檢查地址中出現的所有行政區（如太平區、北屯區等）
+            const addrMatches = address.match(/[\u4e00-\u9fff]{1,3}[市區鎮鄉]/g) || [];
+            const foundKnownDistricts = addrMatches.filter(d => ALL_KNOWN_DISTRICTS.includes(d));
+
+            if (foundKnownDistricts.length > 0) {
+                if (!foundKnownDistricts.includes(targetShort)) {
+                    return false;
                 }
-                if (address.includes(targetShort)) {
-                    return true;
+                if (foundKnownDistricts.some(d => d !== targetShort)) {
+                    return false;
                 }
+                return true;
             }
 
             return itemDistrict === selectedDistrict || itemDistrict === targetShort;
