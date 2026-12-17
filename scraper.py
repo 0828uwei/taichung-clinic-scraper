@@ -13,6 +13,18 @@ from datetime import datetime
 ALLOWED_SPECIALTIES = {'皮膚科', '整形外科', '診所', '泌尿科', '骨科', '婦產科'}
 AESTHETIC_KEYWORDS = {'醫美', '美學', '肌膚管理', '皮膚管理', '美容', '醫學美容', '醫美診所'}
 
+# 完整行政區清單（用於辨識地址是否屬於其他非目標區，例如「太平區」）
+ALL_KNOWN_DISTRICTS = [
+    '中區', '東區', '南區', '西區', '北區', '北屯區', '西屯區', '南屯區',
+    '太平區', '大里區', '霧峰區', '烏日區', '豐原區', '后里區', '石岡區',
+    '東勢區', '和平區', '新社區', '潭子區', '大雅區', '神岡區', '大肚區',
+    '沙鹿區', '龍井區', '梧棲區', '清水區', '大甲區', '外埔區', '大安區',
+    '彰化市', '員林市', '和美鎮', '鹿港鎮', '溪湖鎮', '二林鎮', '田中鎮',
+    '北斗鎮', '花壇鄉', '芬園鄉', '大村鄉', '埔鹽鄉', '埔心鄉', '永靖鄉',
+    '社頭鄉', '二水鄉', '田尾鄉', '埤頭鄉', '芳苑鄉', '大城鄉', '竹塘鄉',
+    '溪州鄉', '秀水鄉'
+]
+
 
 def normalize_category(raw_cat: str) -> str:
     """將醫美相關類別統一歸納為「醫美診所」，其餘維持指定的 6 個專科/診所類別"""
@@ -46,17 +58,30 @@ def extract_district(text: str, target_districts: list[str]) -> str:
     return ''
 
 
-def is_other_district_address(address: str, expected_full_dist: str, target_districts: list[str]) -> bool:
-    """判斷地址是否明確屬於其他行政區（例如選西區但地址寫西屯區）"""
-    if not address:
+def is_outside_target_district(address: str, card_text: str, expected_full_dist: str, target_districts: list[str]) -> bool:
+    """
+    判斷是否屬於「非目前搜尋目標行政區」：
+    1. 地址中若出現任何其他區/鎮/鄉（如「太平區」），視為跨區。
+    2. 若地址未寫明區/鎮/鄉，但卡片文字明確出現非目標清單內的其他區/鎮/鄉，也視為跨區。
+    """
+    expected_short = expected_full_dist.replace('台中市', '').replace('彰化縣', '')
+
+    addr_districts = re.findall(r'[\u4e00-\u9fff]{1,3}[市區鎮鄉]', address or '')
+    matched_addr_districts = [d for d in addr_districts if d in ALL_KNOWN_DISTRICTS]
+
+    if matched_addr_districts:
+        if expected_short not in matched_addr_districts:
+            return True
+        if any(d != expected_short for d in matched_addr_districts):
+            return True
         return False
 
-    district_matches = re.findall(r'([\u4e00-\u9fff]{1,3}[區鎮鄉])', address)
-    for found in district_matches:
-        if found in target_districts:
-            expected_short = expected_full_dist.replace('台中市', '').replace('彰化縣', '')
-            if found != expected_short:
-                return True
+    # 若地址欄沒有明確區名，檢查卡片文字是否帶出其他行政區（不在 target_districts 內）
+    card_districts = re.findall(r'[\u4e00-\u9fff]{1,3}[市區鎮鄉]', card_text or '')
+    for d in card_districts:
+        if d in ALL_KNOWN_DISTRICTS and d not in target_districts and d != expected_short:
+            return True
+
     return False
 
 
@@ -141,13 +166,12 @@ def run_scraper():
                             elif re.fullmatch(r'[\d\s\-()+]+', p) and len(re.sub(r'\D', '', p)) >= 7:
                                 phone = p
 
+                    if is_outside_target_district(address, card_text, full_dist, target_districts):
+                        continue
+
                     detected_from_addr = extract_district(address, target_districts)
                     detected_from_card = extract_district(card_text, target_districts)
                     detected_district = detected_from_addr or detected_from_card
-
-                    if is_other_district_address(address, full_dist, target_districts):
-                        continue
-
                     final_district = detected_district if detected_district else full_dist
 
                     lat, lng = '', ''
